@@ -1,81 +1,355 @@
-
 # UnicodeGuard
 
-**An enhanced Unicode security scanner and sanitizer for AI agents, source code, and developer workspaces.**
+**A Unicode security scanner and sanitizer for AI agents, source code, and developer workspaces.**
 
-UnicodeGuard is the enhanced successor to my original [Unicode cleaning script.](https://github.com/AbdoWldFiad/Unicode_Cleaner/)
+UnicodeGuard detects suspicious Unicode characters that can be used to conceal text, manipulate text presentation, or obscure instructions processed by AI systems.
 
-The original project was created to detect and remove invisible Unicode characters that could potentially be abused to conceal text or manipulate how content is interpreted by AI systems.
+UnicodeGuard is the enhanced successor to my original [Unicode cleaning script.](https://github.com/AbdoWldFiad/Unicode_Cleaner/), it expands that approach into a more comprehensive security tool with configurable character classification, multiple operating modes, detailed reporting, and safer file handling.
 
-During development, I identified several limitations in the original implementation, including unnecessary file modifications, insufficient protection for important directories, and the lack of a proper detection and classification system.
+Its goal is to help developers identify suspicious Unicode content before it reaches applications, automated workflows, or AI agents.
 
-UnicodeGuard was developed to address these limitations and provide a more structured approach to Unicode security.
+## Features
 
-## What's New?
+- **Unicode Detection:** Detect invisible and suspicious Unicode characters.
+- **Bidirectional Text Detection:** Identify characters that can manipulate the visual ordering of text.
+- **Severity Classification:** Categorize findings into CRITICAL, HIGH, REVIEW, and NORMAL.
+- **Precise Locations:** Display the exact line and column of suspicious characters.
+- **Multiple Operating Modes:** SCAN, SANITIZE, and STRICT.
+- **Recursive Scanning:** Inspect individual files or entire directories.
+- **Git Protection:** Avoid traversing `.git` and other version-control metadata.
+- **Binary Protection:** Skip binary files and unsupported encodings.
+- **International Text Support:** Preserve legitimate non-ASCII text.
+- **BOM Preservation:** Preserve existing UTF-8 byte-order marks.
+- **Newline Preservation:** Retain original line endings, including LF, CRLF, and CR.
+- **Atomic File Replacement:** Use temporary files before replacing modified files.
+- **Permission Preservation:** Preserve original file permission bits.
+- **Dry Run:** Preview sanitization without modifying files.
+- **JSON Reporting:** Export findings for automation and security monitoring.
+- **AI-Agent Integration:** Use UnicodeGuard as a validation step in automated pipelines.
+- **No External Dependencies:** Built using Python's standard library.
 
-UnicodeGuard builds upon the original cleaner with several improvements:
+## Security Classification
 
-- **Unicode classification:** Suspicious characters are categorized according to their potential security implications.
-- **Severity levels:** Findings are classified as CRITICAL, HIGH, and REVIEW.
-- **SCAN mode:** Inspect files without modifying them.
-- **SANITIZE mode:** Remove selected suspicious Unicode characters while preserving legitimate content.
-- **STRICT mode:** Validate files and return a non-zero exit code when configured suspicious characters are detected.
-- **Git protection:** Avoid modifying version-control metadata and other protected directories.
-- **Binary protection:** Skip binary files and unsupported encodings.
-- **File integrity:** Use atomic file replacement and preserve file permissions.
-- **Detailed reporting:** Display Unicode code points, character names, severity, and file locations.
-- **JSON reports:** Export findings for automation and security monitoring.
-- **AI-agent integration:** Use UnicodeGuard as a validation step before processing untrusted files.
+UnicodeGuard uses four classification levels to distinguish suspicious Unicode characters from legitimate text.
 
-## Relationship With the Original Project
+|Level|Description|Examples|
+|---|---|---|
+|CRITICAL|Potentially deceptive text-direction controls|Bidi overrides and embeddings|
+|HIGH|Invisible characters frequently associated with obfuscation|Zero Width Space, Word Joiner|
+|REVIEW|Characters that may be legitimate or suspicious|Zero Width Joiner, Soft Hyphen|
+|NORMAL|Ordinary Unicode content|Arabic, Chinese, Japanese, emoji|
 
-UnicodeGuard is an enhanced successor to my original Unicode cleaning script.
+### Important
 
-The original project focused primarily on removing a predefined list of invisible Unicode characters.
+UnicodeGuard does not consider all non-ASCII characters dangerous.
 
-UnicodeGuard expands that approach into a more comprehensive inspection and sanitization tool, introducing character classification, multiple operating modes, safer file handling, and integration capabilities.
+Legitimate international text is preserved.
 
-The original project remains available separately for anyone interested in the simpler implementation.
+Some invisible characters have valid linguistic or rendering purposes. For that reason, REVIEW characters are not automatically removed by default.
 
-## Project Goals
+Classification is based on configured detection rules, not a guarantee that a particular character is malicious.
 
-The primary goal of UnicodeGuard is to help developers identify suspicious Unicode content before it reaches AI systems.
+## Installation
 
-Modern AI applications process content from many sources, including:
+### Requirements
 
-- User-submitted documents.
-- External repositories.
-- Downloaded files.
-- Retrieved web content.
-- Third-party code.
-- AI-agent workspaces.
+- Python 3.9 or newer.
+- No external Python dependencies.
 
-Some Unicode formatting characters can make text difficult to inspect or can manipulate its visual presentation.
+### Clone the Repository
 
-UnicodeGuard aims to make these characters visible to developers and provide tools to inspect and handle them safely.
 
-## Security Philosophy
+```bash
+git clone https://github.com/AbdoWldFiad/UnicodeGuard.git
 
-UnicodeGuard follows three principles:
+cd UnicodeGuard
+```
 
-1. **Detection before modification:** Inspect suspicious content before attempting to clean it.
-2. **Preserve legitimate content:** Non-ASCII characters are not inherently malicious. International languages and legitimate Unicode formatting should be preserved.
-3. **Defense in depth:** Unicode inspection is one security layer, not a replacement for prompt-injection defenses, sandboxing, or access controls.
+### Run UnicodeGuard
+
+
+```bash
+python unicode_guard.py ./project
+```
+
+SCAN is the default operating mode.
+
+## Usage
+
+UnicodeGuard provides three operating modes.
+
+### 1. SCAN Mode
+
+<badge color="info">Read-only</badge>
+
+The default mode.
+
+Detects suspicious Unicode characters without modifying files.
+
+
+```bash
+python unicode_guard.py ./project
+```
+
+Scan an entire directory:
+
+
+```bash
+python unicode_guard.py ./project -d --mode SCAN
+```
+
+SCAN reports:
+
+- File paths.
+- Unicode code points.
+- Character names.
+- Severity classifications.
+- Line and column locations.
+- Total suspicious characters.
+
+### 2. SANITIZE Mode
+
+<badge color="success">File modification</badge>
+
+Removes configured CRITICAL and HIGH severity characters.
+
+REVIEW characters are preserved by default.
+
+
+```bash
+python unicode_guard.py ./project -d --mode SANITIZE
+```
+
+#### Dry Run
+
+Preview changes without modifying files:
+
+
+
+```bash
+python unicode_guard.py ./project -d --mode SANITIZE --dry-run
+```
+
+#### Remove REVIEW Characters
+
+To also remove REVIEW characters:
+
+
+
+```bash
+python unicode_guard.py ./project -d --mode SANITIZE --remove-review
+```
+
+Use this option carefully. Some characters in this category are necessary for legitimate text and rendering.
+
+Always keep backups before bulk sanitization.
+
+### 3. STRICT Mode
+
+<badge color="warning">Validation</badge>
+
+Checks for configured suspicious Unicode characters and returns a non-zero exit code when findings are detected.
+
+
+```bash
+python unicode_guard.py ./project -d --mode STRICT
+```
+
+STRICT mode does not modify files.
+
+#### Exit Codes
+
+|Exit code|Meaning|
+|---|---|
+|0|No configured suspicious characters detected|
+|1|Suspicious Unicode detected|
+|2|Invalid input or reporting error|
+
+STRICT mode can be used as a validation gate in automated development and AI-agent workflows.
+
+## JSON Reporting
+
+UnicodeGuard can export scan findings to a JSON report for further analysis or automated processing.
+
+
+``` bash
+python unicode_guard.py ./project -d --mode SCAN --json report.json
+```
+
+### Example JSON Output
+
+
+``` json
+{
+  "file": "example.py",
+  "findings": [
+    {
+      "character": "'\\u202e'",
+      "codepoint": "U+202E",
+      "name": "RIGHT-TO-LEFT OVERRIDE",
+      "severity": "CRITICAL",
+      "reason": "Bidirectional formatting control",
+      "line": 12,
+      "column": 8
+    }
+  ]
+}
+```
+
+JSON reporting makes it easier to integrate UnicodeGuard with other security tools, dashboards, and automated pipelines.
+
+## Protected Directories
+
+UnicodeGuard avoids traversing important directories to prevent accidental modification of project metadata and dependencies.
+
+Protected directories include:
+
+- `.git`
+- `.svn`
+- `.hg`
+- `.bzr`
+- `node_modules`
+- `__pycache__`
+- `.venv`
+- `venv`
+
+It also skips symbolic links and common binary file extensions.
+
+Only supported regular UTF-8 text files are processed.
+
+The default maximum file size is 10 MB.
+
+## File Safety
+
+File integrity is an important part of UnicodeGuard.
+
+When sanitizing a file, the tool:
+
+1. Reads the original file.
+2. Detects configured suspicious Unicode characters.
+3. Creates a temporary file in the same directory.
+4. Preserves the original UTF-8 BOM when present.
+5. Preserves original newline characters.
+6. Writes the sanitized content.
+7. Preserves the original file permission bits.
+8. Replaces the original file only after successful writing.
+
+Files that cannot be safely processed are skipped rather than deliberately converted into another encoding.
+
+## AI-Agent Integration
+
+UnicodeGuard can be used as a validation step before an AI agent processes files from untrusted sources.
+
+This is particularly useful when agents automatically read repositories, documents, or external content.
+
+### Example Python Integration
+
+
+
+```python
+import subprocess
+import sys
+
+
+def validate_workspace(path):
+
+    result = subprocess.run(
+        [
+            sys.executable,
+            "unicode_guard.py",
+            path,
+            "-d",
+            "--mode",
+            "STRICT"
+        ],
+        capture_output=True,
+        text=True
+    )
+
+    if result.returncode != 0:
+        raise RuntimeError(
+            "UnicodeGuard rejected the workspace."
+        )
+
+    return True
+
+
+validate_workspace("./agent_workspace")
+
+print("Workspace validation passed.")
+```
+
+### Potential Integration Areas
+
+- AI coding agents.
+- Retrieval-Augmented Generation (RAG) pipelines.
+- Document ingestion systems.
+- Automated code review.
+- CI/CD security pipelines.
+- Repository inspection tools.
+- Automated text-processing systems.
+
+UnicodeGuard can provide an additional validation layer before untrusted content reaches an AI model.
+
+It should not replace input validation, sandboxing, or agent permission restrictions.
+
+## Security Recommendations
+
+For safer usage:
+
+1. Run SCAN before processing untrusted files.
+2. Use STRICT as a validation gate where appropriate.
+3. Review findings before sanitizing.
+4. Keep backups before bulk modifications.
+5. Avoid automatically deleting REVIEW characters.
+6. Never treat a successful scan as proof that content is trustworthy.
+7. Restrict AI-agent access to sensitive files and system resources.
+8. Combine Unicode inspection with other prompt-injection defenses.
+
+## Limitations
+
+UnicodeGuard is a targeted Unicode security scanner, not a complete prompt-injection defense system.
+
+It does not guarantee detection of:
+
+- Every Unicode Default Ignorable character.
+- All Unicode homoglyph and confusable-character attacks.
+- Malicious instructions written in ordinary visible text.
+- Semantic prompt injection.
+- Malicious content hidden inside images or binary documents.
+- Encoded or transformed instructions.
+- Every possible method of manipulating AI input.
+
+A clean scan does not guarantee that a document or repository is safe for an AI model.
+
+For high-security applications, combine UnicodeGuard with input validation, trusted-source policies, sandboxing, and strict agent permission controls.
+
+## Contributing
+
+Contributions, suggestions, and security-related feedback are welcome.
+
+Areas where contributions would be particularly useful:
+
+- Additional Unicode detection rules.
+- Unicode confusable-character detection.
+- Improved severity classification.
+- False-positive reduction.
+- Additional automated tests.
+- Performance improvements.
+- AI-agent integration examples.
+- Documentation improvements.
+
+Please submit issues or pull requests with clear descriptions of proposed changes.
 
 ## Disclaimer
 
-UnicodeGuard is a defensive security tool intended to help developers identify suspicious Unicode characters.
+UnicodeGuard is provided as a defensive security tool.
 
-It does not guarantee protection against all prompt-injection attacks, malicious instructions, Unicode confusables, or other forms of content manipulation.
+It is intended to help developers identify suspicious Unicode content before processing it with software or AI systems.
 
-A successful scan should not be interpreted as proof that a file or document is safe.
+It is provided without guarantees that all malicious content will be detected.
 
-
-## Acknowledgments
-
-UnicodeGuard originated from a smaller Unicode cleaning utility and evolved into a more comprehensive security-focused project through continued development and improvements.
-
-Contributions, suggestions, and security-related feedback are welcome.
+Use UnicodeGuard as one component of a broader security strategy, not as a standalone guarantee of safety.
 
 ## Acknowledgment
 
